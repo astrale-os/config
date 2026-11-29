@@ -394,7 +394,8 @@ agent_persist_environment() {
     printf 'export AGENT_SETUP_HOME=%q\n' "$AGENT_SETUP_HOME"
     if [[ -n "${AGENT_SETUP_CODEX_SCOPE:-}" ]]; then
       for name in XDG_CACHE_HOME XDG_DATA_HOME npm_config_cache ASTRALE_HOME; do
-        if [[ -v "$name" ]]; then printf 'export %s=%q\n' "$name" "${!name}"; fi
+        # `${!name+x}` rather than `[[ -v ]]`, which the Bash 3.2 macOS ships cannot parse.
+        if [[ -n "${!name+x}" ]]; then printf 'export %s=%q\n' "$name" "${!name}"; fi
       done
     fi
     # shellcheck disable=SC2016 # Expand PATH in the future shell, never capture the setup shell.
