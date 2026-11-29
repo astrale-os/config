@@ -309,28 +309,66 @@ test('Astrale installation reuses a working executable without downloading', (t)
   assert.doesNotMatch(result.stdout, /unexpected-install/)
 })
 
-test('Admin preflight checks all package manifests without executing package tools', (t) => {
+function adminFixture(t, workspace, packages) {
   const f = fixture(t)
-  fs.writeFileSync(path.join(f.root, 'pnpm-workspace.yaml'), 'packages: []')
-  for (const name of [
-    'auth',
-    'registry',
-    'router',
-    'console',
-    'console/web',
-    'invitation',
-    'test',
-    'test/web',
-    'domain',
-    'worker',
-  ]) {
+  fs.writeFileSync(path.join(f.root, 'pnpm-workspace.yaml'), workspace)
+  for (const name of packages) {
     fs.mkdirSync(path.join(f.root, name), { recursive: true })
     fs.writeFileSync(path.join(f.root, name, 'package.json'), '{}')
   }
-  const check = 'source "$PACKAGE_ROOT/profiles/admin.sh"; repo_preflight'
-  assert.equal(f.shell(check).status, 0)
-  fs.unlinkSync(path.join(f.root, 'test/web/package.json'))
-  assert.match(f.shell(check).stderr, /missing test\/web\/package.json/)
+  return f
+}
+const adminProfile = 'source "$PACKAGE_ROOT/profiles/admin.sh"; '
+const adminPackages = adminProfile + 'admin_load_packages; printf "%s\\n" "${ADMIN_PACKAGES[@]}"'
+
+test('Admin preflight checks the manifests its workspace declares without executing package tools', (t) => {
+  const declared = ['auth', 'console', 'console/web', 'view', 'domain', 'worker', 'monitoring']
+  const f = adminFixture(
+    t,
+    "packages:\n  - 'packages/*' # none yet\n" +
+      declared.map((name) => `  - '${name}'\n`).join('') +
+      'linkWorkspacePackages: true\n',
+    declared,
+  )
+  const listed = f.shell(adminPackages)
+  assert.equal(listed.status, 0, listed.stderr)
+  assert.equal(listed.stdout, declared.join('\n') + '\n')
+  const check = adminProfile + 'repo_preflight'
+  assert.equal(f.shell(check).status, 0, f.shell(check).stderr)
+  fs.unlinkSync(path.join(f.root, 'console/web/package.json'))
+  assert.match(f.shell(check).stderr, /missing console\/web\/package.json/)
+})
+
+test('Admin preflight accepts a workspace without the retired test packages', (t) => {
+  const f = adminFixture(t, "packages:\n  - 'auth'\n  - 'domain'\n", ['auth', 'domain'])
+  assert.equal(f.shell(adminProfile + 'repo_preflight').status, 0)
+  assert.equal(f.shell(adminPackages).stdout, 'auth\ndomain\n')
+})
+
+test('Admin workspace globs expand to manifests and honour exclusions', (t) => {
+  const f = adminFixture(
+    t,
+    "packages: ['packages/*', \"tools/**\", '!packages/legacy', '!tools/**/fixture', domain]\n",
+    ['packages/a', 'packages/legacy', 'tools/x', 'tools/x/fixture', 'tools/y/z', 'domain'],
+  )
+  fs.mkdirSync(path.join(f.root, 'packages/empty'))
+  fs.mkdirSync(path.join(f.root, 'tools/x/node_modules/dep'), { recursive: true })
+  fs.writeFileSync(path.join(f.root, 'tools/x/node_modules/dep/package.json'), '{}')
+  const listed = f.shell(adminPackages)
+  assert.equal(listed.status, 0, listed.stderr)
+  assert.equal(listed.stdout, 'packages/a\ntools/x\ntools/y/z\ndomain\n')
+})
+
+test('Admin preflight fails clearly without a readable workspace package list', (t) => {
+  const f = adminFixture(t, 'packages: []\n', [])
+  const check = adminProfile + 'repo_preflight'
+  assert.match(f.shell(check).stderr, /declares no package/)
+  fs.writeFileSync(path.join(f.root, 'pnpm-workspace.yaml'), 'packages:\n  - ../outside\n')
+  assert.match(f.shell(check).stderr, /cannot read the packages list/)
+  fs.writeFileSync(path.join(f.root, 'pnpm-workspace.yaml'), 'catalog: {}\n')
+  assert.match(f.shell(check).stderr, /cannot read the packages list/)
+  fs.unlinkSync(path.join(f.root, 'pnpm-workspace.yaml'))
+  assert.match(f.shell(check).stderr, /missing pnpm-workspace.yaml/)
 })
 
 test('Kernel Docker selection invalidates the shared Claude fingerprint', (t) => {
