@@ -9,7 +9,7 @@ agent_codex_defaults() {
   export XDG_DATA_HOME="${XDG_DATA_HOME:-/workspace/.local/share}"
   export npm_config_cache="${npm_config_cache:-$XDG_CACHE_HOME/npm}"
   export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-$XDG_CACHE_HOME/ms-playwright}"
-  if [[ ! -v ASTRALE_HOME && ! -d "$HOME/.astrale" ]]; then
+  if [[ -z "${ASTRALE_HOME+x}" && ! -d "$HOME/.astrale" ]]; then
     export ASTRALE_HOME="$AGENT_SETUP_HOME/astrale-state"
   fi
 }
