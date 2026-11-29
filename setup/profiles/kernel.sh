@@ -7,35 +7,9 @@ kernel_bun_version() {
   [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || agent_die '.bun-version must declare an exact Bun version'
   printf '%s\n' "$version"
 }
-# Preflight runs before Node/Bun installation. Kernel declares explicit package
-# paths; reject syntax we cannot classify instead of treating an owned Test as absent.
-kernel_workspace_packages() {
-  [[ -f "$AGENT_REPO_ROOT/pnpm-workspace.yaml" ]] || agent_die 'Incomplete Kernel checkout: missing pnpm-workspace.yaml'
-  awk '
-    function invalid() { failed = 1; exit 1 }
-    /^[[:space:]]*(#|$)/ { next }
-    /^packages:[[:space:]]*(#.*)?$/ {
-      if (seen) invalid()
-      seen = 1; packages = 1; next
-    }
-    /^packages:/ { invalid() }
-    /^[^[:space:]]/ { packages = 0 }
-    !packages { next }
-    {
-      line = $0
-      if (line !~ /^[[:space:]]+-[[:space:]]+/) invalid()
-      sub(/^[[:space:]]+-[[:space:]]+/, "", line)
-      sub(/[[:space:]]+#.*$/, "", line)
-      sub(/[[:space:]]+$/, "", line)
-      if (line ~ /^\047.*\047$/ || line ~ /^".*"$/) line = substr(line, 2, length(line) - 2)
-      if (line !~ /^[[:alnum:]_.-]+(\/[[:alnum:]_.-]+)*$/) invalid()
-      if (paths[line]++) invalid()
-      if (line ~ /(^|\/)\.\.?($|\/)/) invalid()
-      print line
-    }
-    END { if (failed || !seen) exit 1 }
-  ' "$AGENT_REPO_ROOT/pnpm-workspace.yaml" || agent_die 'Kernel setup requires explicit workspace package paths'
-}
+# Kernel declares explicit package paths; reject syntax we cannot classify instead
+# of treating an owned Test as absent.
+kernel_workspace_packages() { agent_workspace_packages Kernel; }
 
 kernel_workbench_owned() {
   local packages test=0 web=0 package

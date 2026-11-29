@@ -309,28 +309,31 @@ test('Astrale installation reuses a working executable without downloading', (t)
   assert.doesNotMatch(result.stdout, /unexpected-install/)
 })
 
-test('Admin preflight checks all package manifests without executing package tools', (t) => {
+test('Admin preflight checks the package manifests its workspace declares', (t) => {
   const f = fixture(t)
-  fs.writeFileSync(path.join(f.root, 'pnpm-workspace.yaml'), 'packages: []')
-  for (const name of [
-    'auth',
-    'registry',
-    'router',
-    'console',
-    'console/web',
-    'invitation',
-    'test',
-    'test/web',
-    'domain',
-    'worker',
-  ]) {
+  const declare = (names) =>
+    fs.writeFileSync(
+      path.join(f.root, 'pnpm-workspace.yaml'),
+      `packages:\n${names.map((name) => `  - '${name}'`).join('\n')}\nlinkWorkspacePackages: true\n`,
+    )
+  const packages = ['auth', 'registry', 'console', 'console/web', 'test', 'test/web', 'domain']
+  for (const name of packages) {
     fs.mkdirSync(path.join(f.root, name), { recursive: true })
     fs.writeFileSync(path.join(f.root, name, 'package.json'), '{}')
   }
   const check = 'source "$PACKAGE_ROOT/profiles/admin.sh"; repo_preflight'
-  assert.equal(f.shell(check).status, 0)
+  declare(packages)
+  assert.equal(f.shell(check).status, 0, f.shell(check).stderr)
   fs.unlinkSync(path.join(f.root, 'test/web/package.json'))
   assert.match(f.shell(check).stderr, /missing test\/web\/package.json/)
+  // A package removed from the workspace (here the test app) is no longer required.
+  fs.rmSync(path.join(f.root, 'test'), { recursive: true })
+  declare(packages.filter((name) => !name.startsWith('test')))
+  assert.equal(f.shell(check).status, 0, f.shell(check).stderr)
+  declare(['auth', 'registry'])
+  assert.match(f.shell(check).stderr, /missing package declaration domain/)
+  fs.writeFileSync(path.join(f.root, 'pnpm-workspace.yaml'), "packages:\n  - 'apps/*'\n")
+  assert.match(f.shell(check).stderr, /Admin setup requires explicit workspace package paths/)
 })
 
 test('Kernel Docker selection invalidates the shared Claude fingerprint', (t) => {

@@ -106,6 +106,38 @@ agent_check_repo() {
   agent_node_version >/dev/null
 }
 
+# Print the explicit package paths declared by the checkout's pnpm-workspace.yaml.
+# Preflight runs before Node/Bun installation, so this parses with awk only and
+# rejects syntax it cannot classify (globs, exclusions, flow lists, duplicates).
+agent_workspace_packages() {
+  local label="$1"
+  [[ -f "$AGENT_REPO_ROOT/pnpm-workspace.yaml" ]] || agent_die "Incomplete $label checkout: missing pnpm-workspace.yaml"
+  awk '
+    function invalid() { failed = 1; exit 1 }
+    /^[[:space:]]*(#|$)/ { next }
+    /^packages:[[:space:]]*(#.*)?$/ {
+      if (seen) invalid()
+      seen = 1; packages = 1; next
+    }
+    /^packages:/ { invalid() }
+    /^[^[:space:]]/ { packages = 0 }
+    !packages { next }
+    {
+      line = $0
+      if (line !~ /^[[:space:]]+-[[:space:]]+/) invalid()
+      sub(/^[[:space:]]+-[[:space:]]+/, "", line)
+      sub(/[[:space:]]+#.*$/, "", line)
+      sub(/[[:space:]]+$/, "", line)
+      if (line ~ /^\047.*\047$/ || line ~ /^".*"$/) line = substr(line, 2, length(line) - 2)
+      if (line !~ /^[[:alnum:]_.-]+(\/[[:alnum:]_.-]+)*$/) invalid()
+      if (paths[line]++) invalid()
+      if (line ~ /(^|\/)\.\.?($|\/)/) invalid()
+      print line
+    }
+    END { if (failed || !seen) exit 1 }
+  ' "$AGENT_REPO_ROOT/pnpm-workspace.yaml" || agent_die "$label setup requires explicit workspace package paths"
+}
+
 agent_system_install() {
   [[ "$AGENT_SETUP_TOOLS" != check ]] || agent_die "Install these system dependencies on your machine: $*"
   if [[ "$(uname -s)" != Linux ]] || ! command -v apt-get >/dev/null 2>&1; then

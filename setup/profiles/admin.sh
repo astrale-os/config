@@ -1,14 +1,24 @@
 #!/usr/bin/env bash
-# Admin workspace requirements.
-ADMIN_PACKAGES=(auth registry router console console/web invitation test test/web domain worker)
+# Admin workspace requirements. The package list follows the checkout's
+# pnpm-workspace.yaml, so Admin can add or remove packages without a setup release.
+admin_workspace_packages() {
+  local packages
+  packages="$(agent_workspace_packages Admin)" || agent_die 'Cannot determine Admin workspace packages'
+  # The Domain package supplies the SDK build CLI checked by repo_verify.
+  case $'\n'"$packages"$'\n' in
+    *$'\n'domain$'\n'*) ;;
+    *) agent_die 'Incomplete Admin workspace: missing package declaration domain' ;;
+  esac
+  printf '%s\n' "$packages"
+}
 
 repo_preflight() {
   agent_check_repo
-  local package
-  [[ -f "$AGENT_REPO_ROOT/pnpm-workspace.yaml" ]] || agent_die 'Incomplete Admin checkout: missing pnpm-workspace.yaml'
-  for package in "${ADMIN_PACKAGES[@]}"; do
+  local package packages
+  packages="$(admin_workspace_packages)" || exit 1
+  while IFS= read -r package; do
     [[ -f "$AGENT_REPO_ROOT/$package/package.json" ]] || agent_die "Incomplete Admin checkout: missing $package/package.json"
-  done
+  done <<< "$packages"
 }
 
 repo_prepare() {
@@ -18,9 +28,11 @@ repo_prepare() {
 repo_verify() {
 command -v ssh-keygen >/dev/null || agent_die "Missing ssh-keygen (OpenSSH client)"
 pnpm exec tsc --version
+local package packages package_tools tool
+packages="$(admin_workspace_packages)" || exit 1
 # Admin has no package-local Bun dependency. Check the tools each package actually declares;
-# console/test frontends use Vite, only some packages use Vitest, and Workers use Wrangler.
-for package in "${ADMIN_PACKAGES[@]}"; do
+# frontends use Vite, only some packages use Vitest, and Workers use Wrangler.
+while IFS= read -r package; do
   [[ -d "$package/node_modules" ]] || agent_die "Admin workspace dependencies are missing: $package"
   package_tools="$(node - "$package/package.json" <<'NODE'
 const fs = require('node:fs')
@@ -34,7 +46,7 @@ NODE
   for tool in $package_tools; do
     pnpm --dir "$package" exec "$tool" --version
   done
-done
+done <<< "$packages"
 # The SDK's local build CLI exposes --help, not --version; it is needed even with global CLI off.
 pnpm --dir domain exec astrale-domain --help >/dev/null
 }
