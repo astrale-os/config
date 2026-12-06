@@ -27,7 +27,7 @@ async function fixture(packages) {
         dependencies: pkg.dependencies,
       })}\n`,
     )
-    if (!pkg.private) {
+    if (!pkg.private || pkg.released) {
       release[pkg.dir] = { component: pkg.dir }
       manifest[pkg.dir] = pkg.version ?? '1.0.0'
     }
@@ -62,6 +62,44 @@ test('discovers tracked public Domains and derives producer-first order', async 
     plan.packages.map(({ name }) => name),
     ['@astrale-domains/producer', '@astrale-domains/consumer'],
   )
+  assert.deepEqual(plan.privateReleases, [])
+})
+
+test('lets Release Please version a private Domain, which is never packed or published', async () => {
+  const root = await fixture([
+    { dir: 'public', name: '@example/public' },
+    { dir: 'released', name: '@example/released', private: true, released: true },
+    { dir: 'unreleased', name: '@example/unreleased', private: true },
+  ])
+  const before = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
+  await writeFile(
+    join(root, 'released', 'package.json'),
+    '{"name":"@example/released","version":"1.1.0","private":true}\n',
+  )
+  await writeFile(
+    join(root, '.release-please-manifest.json'),
+    '{"public":"1.0.0","released":"1.1.0"}\n',
+  )
+  execFileSync('git', ['add', '.'], { cwd: root })
+  execFileSync('git', ['commit', '-qm', 'release'], { cwd: root })
+
+  for (const selection of ['all', 'changed']) {
+    const plan = await discoverDomains({ root, selection, before })
+    assert.deepEqual(plan.directories, ['public'])
+    assert.deepEqual(plan.selectedDirectories, selection === 'all' ? ['public'] : [])
+    assert.deepEqual(plan.privateReleases, ['released'])
+  }
+})
+
+test('holds a private Domain that Release Please versions to its package.json version', async () => {
+  const root = await fixture([
+    { dir: 'released', name: '@example/released', private: true, released: true },
+  ])
+  await writeFile(join(root, '.release-please-manifest.json'), '{"released":"2.0.0"}\n')
+  await assert.rejects(discoverDomains({ root }), /released is 2\.0\.0; package\.json is 1\.0\.0/u)
+
+  await writeFile(join(root, '.release-please-manifest.json'), '{}\n')
+  await assert.rejects(discoverDomains({ root }), /manifest must exactly equal/u)
 })
 
 test('accepts repository-owned package names', async () => {

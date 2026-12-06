@@ -8,7 +8,10 @@ or publication order.
 
 A publishable project has tracked `package.json` and `astrale.config.*` files. `private: true` is the
 only opt-out. Release Please's `packages` map is the one deliberate release inventory; its paths and
-managed manifest must exactly match discovery.
+managed manifest must exactly match discovery: every public Domain, plus any private Domain the
+repository releases without npm, such as one published only to a Domain registry. Such a private
+Domain keeps its manifest version equal to its `package.json` version, and is never packed,
+qualified or published here (discovery lists it in `privateReleases`).
 
 The Domain package itself owns a conventional `pnpm pack` journey and decides its public API,
 layout, exports, compiler, and artifact contents. Config verifies the packed name and version, then
