@@ -118,11 +118,17 @@ export async function discoverDomains({
   ].sort()
 
   const candidates = []
+  // Private Domains are never packed or published to npm. Release Please may still version them,
+  // for a repository that releases them by other means (such as a Domain registry).
+  const privateVersions = new Map()
   for (const directory of directories) {
     const manifestPath = directory === '.' ? 'package.json' : `${directory}/package.json`
     if (!trackedSet.has(manifestPath)) continue
     const manifest = await json(resolve(absoluteRoot, manifestPath), manifestPath)
-    if (manifest.private === true) continue
+    if (manifest.private === true) {
+      privateVersions.set(directory, manifest.version)
+      continue
+    }
     if (typeof manifest.name !== 'string' || manifest.name.length === 0) {
       throw new Error(`Public Domain ${directory} has no package name`)
     }
@@ -155,22 +161,28 @@ export async function discoverDomains({
     .map(normalizedDirectory)
     .sort()
   const manifestDirectories = Object.keys(releaseManifest).map(normalizedDirectory).sort()
-  const eligible = candidates.map(({ directory }) => directory).sort()
+  // Every public Domain, plus the private Domains that Release Please versions.
+  const privateReleases = inventory.filter((directory) => privateVersions.has(directory))
+  const eligible = [...candidates.map(({ directory }) => directory), ...privateReleases].sort()
 
   if (JSON.stringify(inventory) !== JSON.stringify(eligible)) {
     throw new Error(
-      `Release Please packages must exactly equal public Domains; expected ${eligible.join(', ') || '(none)'}, found ${inventory.join(', ') || '(none)'}`,
+      `Release Please packages must exactly equal public Domains, plus any private Domain it versions; expected ${eligible.join(', ') || '(none)'}, found ${inventory.join(', ') || '(none)'}`,
     )
   }
   if (JSON.stringify(manifestDirectories) !== JSON.stringify(eligible)) {
     throw new Error(
-      `Release Please manifest must exactly equal public Domains; expected ${eligible.join(', ') || '(none)'}, found ${manifestDirectories.join(', ') || '(none)'}`,
+      `Release Please manifest must exactly equal its packages; expected ${eligible.join(', ') || '(none)'}, found ${manifestDirectories.join(', ') || '(none)'}`,
     )
   }
-  for (const candidate of candidates) {
-    if (releaseManifest[candidate.directory] !== candidate.version) {
+  const versions = [
+    ...candidates.map(({ directory, version }) => ({ directory, version })),
+    ...privateReleases.map((directory) => ({ directory, version: privateVersions.get(directory) })),
+  ]
+  for (const { directory, version } of versions) {
+    if (releaseManifest[directory] !== version) {
       throw new Error(
-        `Release Please version for ${candidate.directory} is ${releaseManifest[candidate.directory] ?? '(missing)'}; package.json is ${candidate.version}`,
+        `Release Please version for ${directory} is ${releaseManifest[directory] ?? '(missing)'}; package.json is ${version ?? '(missing)'}`,
       )
     }
   }
@@ -190,6 +202,7 @@ export async function discoverDomains({
     selected: selected.map(projection),
     directories: ordered.map(({ directory }) => directory),
     selectedDirectories: selected.map(({ directory }) => directory),
+    privateReleases,
   }
 }
 
