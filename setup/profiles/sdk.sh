@@ -14,6 +14,5 @@ repo_verify() {
     pnpm --dir "$package" exec tsc --version
   done
   pnpm exec tsc --version
-  pnpm exec tsgo --version
   pnpm exec vitest --version
 }

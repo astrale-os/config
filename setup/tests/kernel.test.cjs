@@ -88,7 +88,7 @@ function fixture(t, legacy = false) {
 const noRuntimes =
   'node() { echo unexpected-node >&2; return 99; }; pnpm() { echo unexpected-pnpm >&2; return 99; }; bun() { echo unexpected-bun >&2; return 99; }; '
 const probes =
-  'pnpm() { printf "pnpm %s\\n" "$*"; [[ "$*" != *build* && "$*" != *install* ]] || return 99; }; node() { printf "node %s root=%s\\n" "$*" "\${KERNEL_TEST_SOURCE_ROOT:-}"; }; '
+  'pnpm() { printf "pnpm %s\\n" "$*"; [[ "$*" != *build* && "$*" != *install* ]] || return 99; }; node() { printf "node %s root=%s\\n" "$*" "\${KERNEL_TEST_SOURCE_ROOT:-}"; };'
 
 test('Kernel preflight admits declared source owners with or without Legacy Test before runtimes', (t) => {
   for (const legacy of [false, true]) {
@@ -179,7 +179,8 @@ test('source Kernel verification probes Host Vitest and source dependencies with
   assert.match(result.stdout, /^pnpm --dir host exec vitest --version$/m)
   for (const owner of sourcePackages)
     assert.ok(result.stdout.includes('pnpm --dir ' + owner + ' exec tsc --version\n'))
-  assert.match(result.stdout, /^pnpm exec tsgo --version$/m)
+  // Type checks run `bun check`; the setup activates the pinned Bun, and no tsgo remains.
+  assert.doesNotMatch(result.stdout, /tsgo/)
   assert.match(result.stdout, /^pnpm exec cg --version$/m)
   assert.doesNotMatch(result.stdout, /--dir test|kernel-test|^node /m)
   fs.rmSync(path.join(f.root, 'backend/node_modules'), { recursive: true })
