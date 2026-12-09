@@ -90,7 +90,6 @@ fi
 repo_verify() {
 repo_check_checkout
 pnpm exec tsc --version
-pnpm exec tsgo --version
 pnpm --dir host exec vitest --version
 local packages="core dsl protocol ports runtime server host client backend __e2e__"
 if kernel_workbench_owned; then

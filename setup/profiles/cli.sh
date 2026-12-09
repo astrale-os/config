@@ -31,10 +31,8 @@ repo_prepare() {
 }
 repo_verify() {
   pnpm exec tsc --version
-  pnpm exec tsgo --version
   if cli_carries_studio; then
     [[ -d studio/node_modules ]] || agent_die 'Studio dependencies are missing'
-    pnpm --dir studio exec tsgo --version
     pnpm --dir studio exec vite --version
   fi
   [[ -s src/generated/embedded-assets.ts && -s viewer/dist/index.html && -s node_modules/@astrale-os/studio/client/dist/index.html ]] ||

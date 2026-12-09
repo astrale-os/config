@@ -36,10 +36,8 @@ repo_verify() {
   if [[ "${AGENT_SETUP_ELECTRON:-1}" == 1 ]]; then
     node "$AGENT_SETUP_DIR/lib/electron.cjs"
   fi
-  pnpm exec tsgo --version
   pnpm exec vitest --version
   pnpm exec vite --version
-  pnpm --dir desktop exec tsgo --version
   pnpm --dir desktop exec vitest --version
   pnpm --dir desktop exec electron-vite --version
 }
