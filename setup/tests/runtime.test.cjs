@@ -261,6 +261,11 @@ test('CLI preflight rejects an invalid Bun pin or an incomplete checkout before 
   assert.match(f.shell(check).stderr, /exact Bun version/)
   fs.writeFileSync(path.join(f.root, '.bun-version'), '1.4.4\n')
   fs.unlinkSync(path.join(f.root, 'studio/package.json'))
+  assert.match(f.shell(check).stderr, /Incomplete CLI checkout: missing studio\/package.json/)
+  // a checkout that installs Studio as a package carries no studio/ to check
+  fs.rmSync(path.join(f.root, 'studio'), { recursive: true })
+  assert.equal(f.shell(check).status, 0)
+  fs.unlinkSync(path.join(f.root, 'scripts/build-embedded-assets.ts'))
   assert.match(f.shell(check).stderr, /Incomplete CLI checkout/)
 })
 
@@ -281,10 +286,32 @@ test('CLI verification never regenerates missing or stale assets', (t) => {
     fs.mkdirSync(path.dirname(path.join(f.root, name)), { recursive: true })
     fs.writeFileSync(path.join(f.root, name), 'fixture')
   }
+  // the Studio client is read where the CLI installs it: the workspace package linked in
+  assert.match(f.shell(check).stderr, /Embedded assets are missing/)
+  fs.mkdirSync(path.join(f.root, 'node_modules/@astrale-os'), { recursive: true })
+  fs.symlinkSync('../../studio', path.join(f.root, 'node_modules/@astrale-os/studio'))
   assert.equal(f.shell(check).status, 42)
   const calls = fs.readFileSync(path.join(f.root, 'bun-calls'), 'utf8')
   assert.match(calls, /embeddedAssetCacheIsCurrent/)
   assert.doesNotMatch(calls, /bin\/astrale.ts|bin\/run.ts|assets:ensure/)
+})
+
+test('CLI verification reads a published Studio package where no studio/ is carried', (t) => {
+  const f = fixture(t)
+  const check = `cd "$AGENT_REPO_ROOT"; source "$PACKAGE_ROOT/profiles/cli.sh";
+    pnpm() { [[ "$*" != *studio* ]] || return 99; }
+    bun() { :; }
+    repo_verify`
+  for (const name of ['src/generated/embedded-assets.ts', 'viewer/dist/index.html']) {
+    fs.mkdirSync(path.dirname(path.join(f.root, name)), { recursive: true })
+    fs.writeFileSync(path.join(f.root, name), 'fixture')
+  }
+  assert.match(f.shell(check).stderr, /Embedded assets are missing/)
+  const client = path.join(f.root, 'node_modules/@astrale-os/studio/client/dist/index.html')
+  fs.mkdirSync(path.dirname(client), { recursive: true })
+  fs.writeFileSync(client, 'fixture')
+  const result = f.shell(check)
+  assert.equal(result.status, 0, result.stderr)
 })
 
 test('Astrale local policy rejects a missing CLI without installing it', (t) => {
@@ -471,6 +498,11 @@ test('CLI browser preparation respects install, check, and disabled policies', (
     pnpm() { [[ "$*" != *install* || "\${PLAYWRIGHT_BROWSERS_PATH:-}" == "$AGENT_REPO_ROOT/browsers" ]] || return 99; printf '%s\\n' "$*"; }
     repo_prepare
   `)
+  // a checkout that installs Studio as a package has the root's browsers to install alone
+  const packaged = run(1, 'install')
+  assert.equal(packaged.status, 0, packaged.stderr)
+  assert.equal(packaged.stdout, 'run assets:ensure\nexec playwright install chromium\n')
+  fs.mkdirSync(path.join(f.root, 'studio'))
   const installed = run(1, 'install')
   assert.equal(installed.status, 0, installed.stderr)
   assert.equal(
@@ -492,12 +524,11 @@ test('CLI readiness probes both project browsers and propagates launch failures 
   for (const name of [
     'src/generated/embedded-assets.ts',
     'viewer/dist/index.html',
-    'studio/client/dist/index.html',
+    'node_modules/@astrale-os/studio/client/dist/index.html',
   ]) {
     fs.mkdirSync(path.dirname(path.join(f.root, name)), { recursive: true })
     fs.writeFileSync(path.join(f.root, name), 'fixture')
   }
-  fs.mkdirSync(path.join(f.root, 'studio/node_modules'), { recursive: true })
   const run = (failedPackage) =>
     f.shell(`
     cd "$AGENT_REPO_ROOT"; source "$PACKAGE_ROOT/profiles/cli.sh"
@@ -512,6 +543,11 @@ test('CLI readiness probes both project browsers and propagates launch failures 
     }
     repo_verify
   `)
+  // a checkout that installs Studio as a package probes the root's browser alone
+  const packaged = run('none')
+  assert.equal(packaged.status, 0, packaged.stderr)
+  assert.equal(packaged.stdout, '.\n')
+  fs.mkdirSync(path.join(f.root, 'studio/node_modules'), { recursive: true })
   const healthy = run('none')
   assert.equal(healthy.status, 0, healthy.stderr)
   assert.equal(healthy.stdout, '.\nstudio\n')
