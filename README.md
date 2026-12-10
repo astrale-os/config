@@ -1,3 +1,5 @@
+<img src="icon.png" width="64" height="64" alt="">
+
 # @astrale/config
 
 Shared configurations and composite actions for Astrale TypeScript monorepos.
