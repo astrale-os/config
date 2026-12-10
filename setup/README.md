@@ -81,8 +81,10 @@ Allow GitHub and `release-assets.githubusercontent.com`, plus the package regist
 and runtime download hosts used by the enabled tools. Only the verified archive is
 cached; each invocation extracts a private copy. Versions never follow `latest` or `main`.
 
-GUI readiness executes Electron's version command and probes three browsers.
-Use `AGENT_SETUP_ELECTRON=0` for a headless setup without Electron.
+GUI readiness probes three browsers. The GUI's Electron shell in `desktop/` is retired
+(the desktop client is the Tauri app in astrale-os/desktop); a GUI checkout that still
+carries it, such as an earlier Workspace pin, also prepares its dependencies and executes
+Electron's version command. Use `AGENT_SETUP_ELECTRON=0` for a headless setup without Electron.
 Installation can repair a diagnosed missing GTK 3 library through signed APT;
 verification/check mode cannot. Root and GitHub runner probes use `--no-sandbox`;
 ordinary local users retain the sandbox. Application display and end-to-end tests

@@ -238,6 +238,67 @@ test('Config profile accepts its own tree and rejects missing ox or extra tools'
   assert.match(f.shell(check).stderr, /Missing local ox/)
 })
 
+test('GUI preflight accepts a checkout without the retired desktop/ and rejects an incomplete one', (t) => {
+  const f = fixture(t)
+  fs.writeFileSync(
+    path.join(f.root, 'scripts/setup/repo.sh'),
+    'export AGENT_SETUP_PROFILE=gui AGENT_SETUP_BROWSER=1 AGENT_SETUP_ASTRALE_CLI=0\n',
+  )
+  const check = 'source "$PACKAGE_ROOT/profiles/gui.sh"; repo_preflight'
+  assert.match(f.shell(check).stderr, /Incomplete GUI checkout/)
+  fs.writeFileSync(path.join(f.root, 'pnpm-workspace.yaml'), "packages: ['.']\n")
+  assert.equal(f.shell(check).status, 0)
+  // a checkout that still carries the Electron shell passes as before
+  fs.mkdirSync(path.join(f.root, 'desktop'))
+  fs.writeFileSync(path.join(f.root, 'desktop/package.json'), '{}')
+  assert.equal(f.shell(check).status, 0)
+  assert.match(f.shell('AGENT_SETUP_ASTRALE_CLI=1; ' + check).stderr, /does not install/)
+})
+
+test('GUI preparation and readiness touch desktop/ and Electron only where the checkout carries it', (t) => {
+  const f = fixture(t)
+  const run = (operation, policy = 'check') =>
+    f.shell(`
+    cd "$AGENT_REPO_ROOT"; source "$PACKAGE_ROOT/profiles/gui.sh"
+    AGENT_SETUP_BROWSER=1; AGENT_SETUP_TOOLS=${policy}
+    agent_select_browser() { :; }
+    pnpm() { echo "pnpm $*"; }
+    node() { local args=("$(basename "$1")" "\${@:2}"); echo "node \${args[*]}"; }
+    repo_${operation}
+  `)
+  const root = ['pnpm exec vitest --version', 'pnpm exec vite --version']
+  const lines = (...calls) => calls.map((call) => `${call}\n`).join('')
+  // without desktop/: no Electron, no Desktop browsers, the root's tools alone
+  for (const policy of ['check', 'install']) {
+    const prepared = run('prepare', policy)
+    assert.equal(prepared.status, 0, prepared.stderr)
+    assert.equal(prepared.stdout, '')
+  }
+  const verified = run('verify')
+  assert.equal(verified.status, 0, verified.stderr)
+  assert.equal(verified.stdout, lines(...root))
+
+  // a checkout that still carries desktop/ is prepared and checked as before
+  fs.mkdirSync(path.join(f.root, 'desktop'))
+  fs.writeFileSync(path.join(f.root, 'desktop/package.json'), '{}')
+  assert.equal(run('prepare', 'check').stdout, lines('node electron.cjs'))
+  assert.equal(
+    run('prepare', 'install').stdout,
+    lines('pnpm --dir desktop exec playwright install chromium', 'node electron.cjs --prepare'),
+  )
+  assert.match(run('verify').stderr, /Missing Desktop dependencies/)
+  fs.mkdirSync(path.join(f.root, 'desktop/node_modules'))
+  assert.equal(
+    run('verify').stdout,
+    lines(
+      ...root,
+      'node electron.cjs',
+      'pnpm --dir desktop exec vitest --version',
+      'pnpm --dir desktop exec electron-vite --version',
+    ),
+  )
+})
+
 test('CLI preflight rejects an invalid Bun pin or an incomplete checkout before preparation', (t) => {
   const f = fixture(t)
   fs.writeFileSync(
