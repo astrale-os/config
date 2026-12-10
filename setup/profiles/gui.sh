@@ -1,9 +1,15 @@
+# The GUI's Electron development shell in desktop/ is retired: the desktop client is the Tauri app
+# in astrale-os/desktop, which loads the GUI as a web page. Its preparation and checks hold only while
+# the checkout still carries desktop/, as a Workspace pinned to an earlier GUI does.
+gui_carries_desktop() { [[ -f "$AGENT_REPO_ROOT/desktop/package.json" ]]; }
+
 repo_preflight() {
   agent_check_repo
-  [[ -f "$AGENT_REPO_ROOT/pnpm-workspace.yaml" && -f "$AGENT_REPO_ROOT/desktop/package.json" ]] || agent_die 'Incomplete GUI checkout'
+  [[ -f "$AGENT_REPO_ROOT/pnpm-workspace.yaml" ]] || agent_die 'Incomplete GUI checkout'
   [[ "$AGENT_SETUP_ASTRALE_CLI" == 0 ]] || agent_die 'GUI does not install the Astrale CLI'
 }
 repo_prepare() {
+  gui_carries_desktop || return 0
   if [[ "$AGENT_SETUP_BROWSER" == 1 && "$AGENT_SETUP_TOOLS" != check ]]; then
     agent_select_browser
     pnpm --dir desktop exec playwright install chromium
@@ -32,12 +38,13 @@ repo_prepare() {
   node "$AGENT_SETUP_DIR/lib/electron.cjs"
 }
 repo_verify() {
+  pnpm exec vitest --version
+  pnpm exec vite --version
+  gui_carries_desktop || return 0
   [[ -d desktop/node_modules ]] || agent_die 'Missing Desktop dependencies'
   if [[ "${AGENT_SETUP_ELECTRON:-1}" == 1 ]]; then
     node "$AGENT_SETUP_DIR/lib/electron.cjs"
   fi
-  pnpm exec vitest --version
-  pnpm exec vite --version
   pnpm --dir desktop exec vitest --version
   pnpm --dir desktop exec electron-vite --version
 }
