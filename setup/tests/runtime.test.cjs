@@ -60,7 +60,7 @@ test('fingerprint changes for manifests and pins but not ordinary source edits',
   const original = fingerprint()
   fs.writeFileSync(path.join(f.root, 'source.ts'), 'export const value = 1')
   assert.equal(fingerprint(), original)
-  fs.writeFileSync(path.join(f.root, '.bun-version'), '1.4.4\n')
+  fs.writeFileSync(path.join(f.root, '.bun-version'), '1.5.0\n')
   assert.notEqual(fingerprint(), original)
 })
 
@@ -156,7 +156,7 @@ test('Codex installs the optional Bun and PostgreSQL pins once and keeps the def
   const result = f.shell(`
     source "$PACKAGE_ROOT/lib/codex.sh"
     export PATH="$AGENT_BIN:/usr/bin:/bin"
-    bun() { echo 1.4.4; }
+    bun() { echo 1.5.0; }
     agent_npm_install() {
       printf '%s\\n' "$2"
       mkdir -p "$1/bin"
@@ -177,7 +177,7 @@ test('Codex installs the optional Bun and PostgreSQL pins once and keeps the def
     bun-latest --version
   `)
   assert.equal(result.status, 0, result.stderr)
-  assert.equal(result.stdout, `bun@1.4.5\n${f.env.AGENT_CODEX_POSTGRES_IMAGE}\n1.4.4\n1.4.5\n`)
+  assert.equal(result.stdout, `bun@1.4.5\n${f.env.AGENT_CODEX_POSTGRES_IMAGE}\n1.5.0\n1.4.5\n`)
 })
 
 test('Codex rejects a floating PostgreSQL tag and a floating Bun version', (t) => {
@@ -209,7 +209,7 @@ test('Claude prepares once, refreshes changed inputs and never caches a failure'
   assert.equal(f.shell(body).status, 0)
   assert.equal(f.shell(body).status, 0)
   assert.equal(fs.readFileSync(path.join(f.root, 'calls'), 'utf8'), 'prepare\n')
-  fs.writeFileSync(path.join(f.root, '.bun-version'), '1.4.4\n')
+  fs.writeFileSync(path.join(f.root, '.bun-version'), '1.5.0\n')
   fs.writeFileSync(path.join(f.root, 'fail'), '')
   assert.notEqual(f.shell(body).status, 0)
   const state = path.join(f.env.AGENT_SETUP_HOME, 'state/claude')
@@ -315,12 +315,12 @@ test('CLI preflight rejects an invalid Bun pin or an incomplete checkout before 
     fs.mkdirSync(path.dirname(path.join(f.root, name)), { recursive: true })
     fs.writeFileSync(path.join(f.root, name), '{}')
   }
-  fs.writeFileSync(path.join(f.root, '.bun-version'), '1.4.4\n')
+  fs.writeFileSync(path.join(f.root, '.bun-version'), '1.5.0\n')
   const check = 'source "$PACKAGE_ROOT/profiles/cli.sh"; repo_preflight'
   assert.equal(f.shell(check).status, 0)
   fs.writeFileSync(path.join(f.root, '.bun-version'), 'latest\n')
   assert.match(f.shell(check).stderr, /exact Bun version/)
-  fs.writeFileSync(path.join(f.root, '.bun-version'), '1.4.4\n')
+  fs.writeFileSync(path.join(f.root, '.bun-version'), '1.5.0\n')
   fs.unlinkSync(path.join(f.root, 'studio/package.json'))
   assert.match(f.shell(check).stderr, /Incomplete CLI checkout: missing studio\/package.json/)
   // a checkout that installs Studio as a package carries no studio/ to check

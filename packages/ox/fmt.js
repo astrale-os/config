@@ -1,6 +1,4 @@
-import { defineConfig } from 'oxfmt'
-
-export default defineConfig({
+export default {
   semi: false,
   singleQuote: true,
   trailingComma: 'all',
@@ -32,4 +30,4 @@ export default defineConfig({
       'unknown',
     ],
   },
-})
+}
