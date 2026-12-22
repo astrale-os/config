@@ -15,10 +15,16 @@ minimumReleaseAgeStrict: true
 minimumReleaseAgeIgnoreMissingTime: false
 trustLockfile: false
 minimumReleaseAgeExclude:
+  # Our own packages.
   - '@astrale-os/*'
   - '@astrale-domains/*'
   - '@astrale/*'
-  - 'create-astrale-domain'
+  - '@jsr/astrale__*'
+  # Bun and TypeScript: the only third-party exceptions.
+  - bun
+  - '@oven/*'
+  - typescript
+  - '@typescript/*'
 
 # Never install implicitly before `pnpm run` or `pnpm exec`.
 verifyDepsBeforeRun: false
@@ -26,6 +32,7 @@ verifyDepsBeforeRun: false
 # Allowlist of packages permitted to run install scripts (supply-chain hardening).
 allowBuilds:
   '@parcel/watcher': false
+  bun: true
   better-sqlite3: true
   cbor-extract: true
   esbuild: true

@@ -27,7 +27,7 @@ inputs:
     description: Build packages before running checks (required for monorepos with inter-package dependencies)
     default: 'true'
   run-lint:
-    description: Run oxlint and Prettier checks
+    description: Run the lint and format checks
     default: 'true'
   run-typecheck:
     description: Run TypeScript type checking
@@ -40,7 +40,7 @@ inputs:
     default: 'false'
   lint-command:
     description: Command to run for linting
-    default: 'pnpm lint'
+    default: 'pnpm lint:code'
   format-check-command:
     description: Command to run for format checking
     default: 'pnpm format:check'
@@ -120,7 +120,7 @@ runs:
       env:
         CONFIG_ACTION_COMMAND: ${{ inputs.build-command }}
 
-    - name: Run oxlint
+    - name: Run the linter
       if: inputs.run-lint == 'true'
       shell: bash
       run: bash "${{ github.action_path }}/../run-token-free.sh" bash -euo pipefail -c "$CONFIG_ACTION_COMMAND"

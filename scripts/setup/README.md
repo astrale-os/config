@@ -5,7 +5,7 @@ This directory consumes the shared [setup archive](../../setup/README.md).
 Implementation lives in `setup/`; this directory contains only consumer entry points.
 
 Setup prepares Node, pnpm, Bun and repository dependencies, then checks TypeScript,
-oxlint, oxfmt and local ox exports. The Config profile requires no browsers or
+the declared oxlint and oxfmt, and local ox exports. The Config profile requires no browsers or
 Astrale CLI. Dependency installation uses the committed lockfile by default.
 
 - Prepare: `bash scripts/setup/setup.sh`.

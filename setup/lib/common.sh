@@ -255,18 +255,18 @@ agent_ensure_bun() {
     return
   fi
   if [[ "$AGENT_SETUP_TOOLS" == check ]]; then
-    [[ "$(bun --version 2>/dev/null || true)" == 1.4.4 ]] || agent_die "Activate Bun 1.4.4 locally"
+    [[ "$(bun --version 2>/dev/null || true)" == 1.5.0 ]] || agent_die "Activate Bun 1.5.0 locally"
     return
   fi
-  if [[ "$(bun --version 2>/dev/null || true)" == 1.4.4 ]]; then
+  if [[ "$(bun --version 2>/dev/null || true)" == 1.5.0 ]]; then
     agent_link "$(command -v bun)" bun
     agent_log "Reusing Bun $(bun --version)"
     return
   fi
-  agent_log "Installing Bun 1.4.4"
-  agent_npm_install "$AGENT_SETUP_HOME/bun" bun@1.4.4
+  agent_log "Installing Bun 1.5.0"
+  agent_npm_install "$AGENT_SETUP_HOME/bun" bun@1.5.0
   agent_link "$AGENT_SETUP_HOME/bun/bin/bun" bun
-  [[ "$(bun --version)" == 1.4.4 ]] || agent_die 'Incorrect Bun after preparation'
+  [[ "$(bun --version)" == 1.5.0 ]] || agent_die 'Incorrect Bun after preparation'
 }
 
 agent_ensure_cli() {

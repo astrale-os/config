@@ -126,7 +126,7 @@ jobs:
 | `run-typecheck`        | `true`              | Run TypeScript checks     |
 | `run-test`             | `true`              | Run tests                 |
 | `run-build`            | `false`             | Run build                 |
-| `lint-command`         | `pnpm lint`         | Lint command              |
+| `lint-command`         | `pnpm lint:code`    | Lint command              |
 | `format-check-command` | `pnpm format:check` | Format check command      |
 | `typecheck-command`    | `pnpm typecheck`    | Typecheck command         |
 | `test-command`         | `pnpm test`         | Test command              |

@@ -73,7 +73,7 @@ test('shared install actions default to frozen lockfiles', async () => {
   const ciAction = await readFile('.github/actions/ci/action.yml', 'utf8')
   const postInstallSteps = [
     'Build packages (before checks)',
-    'Run oxlint',
+    'Run the linter',
     'Check formatting',
     'Run type check',
     'Run tests',

@@ -13,8 +13,11 @@ agent_verify() {
   if declare -F repo_partial >/dev/null && repo_partial; then partial=true; fi
   if [[ "$partial" == false ]]; then
     [[ -f node_modules/.modules.yaml ]] || agent_die 'Repository dependencies are missing'
-    pnpm exec oxlint --version
-    pnpm exec oxfmt --version
+    # Bun carries the linter and the formatter: check the oxc tools only where a repository declares them.
+    local linter
+    for linter in oxlint oxfmt; do
+      if grep -Eq "\"$linter\"[[:space:]]*:" package.json; then pnpm exec "$linter" --version; fi
+    done
   fi
   if [[ "$AGENT_SETUP_BROWSER" == 1 ]]; then agent_select_browser; fi
   repo_verify

@@ -51,7 +51,7 @@ This will:
     run-typecheck: 'true' # Run typecheck (default: true)
     run-test: 'true' # Run tests (default: true)
     run-build: 'false' # Build after checks (default: false, ignored if build-first is true)
-    lint-command: 'pnpm lint' # Customize lint command
+    lint-command: 'pnpm lint:code' # Customize lint command
     typecheck-command: 'pnpm typecheck'
     test-command: 'pnpm test'
     build-command: 'pnpm build'
@@ -83,7 +83,7 @@ build → @org/core dist created → typecheck → @org/memory finds @org/core �
 | `run-typecheck`        | Run TypeScript type checking    | `true`              |
 | `run-test`             | Run tests                       | `true`              |
 | `run-build`            | Build after checks              | `false`             |
-| `lint-command`         | Lint command                    | `pnpm lint`         |
+| `lint-command`         | Lint command                    | `pnpm lint:code`    |
 | `format-check-command` | Format check command            | `pnpm format:check` |
 | `typecheck-command`    | Typecheck command               | `pnpm typecheck`    |
 | `test-command`         | Test command                    | `pnpm test`         |
