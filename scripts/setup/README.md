@@ -4,8 +4,8 @@ This directory consumes the shared [setup archive](../../setup/README.md).
 `setup.lock` pins its version and SHA-256; `repo.sh` selects the Config profile.
 Implementation lives in `setup/`; this directory contains only consumer entry points.
 
-Setup prepares Node, pnpm, Bun and repository dependencies, then checks TypeScript,
-the declared oxlint and oxfmt, and local ox exports. The Config profile requires no browsers or
+Setup prepares Node, pnpm, Bun and repository dependencies, then checks TypeScript
+and local ox exports; Bun lints and formats. The Config profile requires no browsers or
 Astrale CLI. Dependency installation uses the committed lockfile by default.
 
 - Prepare: `bash scripts/setup/setup.sh`.
