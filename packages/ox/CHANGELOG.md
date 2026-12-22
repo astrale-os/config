@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/astrale-os/config/compare/ox-v0.1.4...ox-v0.2.0) (2026-12-22)
+
+
+### Features
+
+* **ox:** export plain configuration objects, and move the tooling to Bun 1.5 ([#86](https://github.com/astrale-os/config/issues/86)) ([b3b02ee](https://github.com/astrale-os/config/commit/b3b02ee358c075cb530242b9185947ea71af7bdc))
+
 ## [0.1.4](https://github.com/astrale-os/config/compare/ox-v0.1.3...ox-v0.1.4) (2026-08-26)
 
 
