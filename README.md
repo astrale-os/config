@@ -16,7 +16,7 @@ Repository-level GitHub merge policy is declared and reconciled from
 
 | Package                      | JSR                                                                                                   | Description                 |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------- |
-| `@astrale-os/ox`             | —                                                                                                     | Shared oxlint and oxfmt configuration |
+| `@astrale-os/ox`             | — (npm)                                                                                               | Shared lint and format configuration, read by `bun lint` and `bun fmt` |
 | `@astrale/typescript-config` | [![JSR](https://jsr.io/badges/@astrale/typescript-config)](https://jsr.io/@astrale/typescript-config) | Base tsconfig presets       |
 | `@astrale/commitlint-config` | [![JSR](https://jsr.io/badges/@astrale/commitlint-config)](https://jsr.io/@astrale/commitlint-config) | Conventional commits config |
 | `@astrale-os/renovate-config` | —                                                                                                     | Renovate dependency updates |
@@ -58,6 +58,21 @@ import { createConfig } from '@astrale/commitlint-config'
 export default createConfig({
   scopes: ['server', 'client', 'deps', 'ci'],
 })
+```
+
+### Lint and format
+
+`@astrale-os/ox` exports `./lint` and `./fmt`. Repositories lint with `bun lint` and format with
+`bun fmt`, which read `oxlint.config.ts` and `oxfmt.config.ts`:
+
+```ts
+// oxlint.config.ts
+export { default } from '@astrale-os/ox/lint'
+```
+
+```ts
+// oxfmt.config.ts
+export { default } from '@astrale-os/ox/fmt'
 ```
 
 ### Renovate
