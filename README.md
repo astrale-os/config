@@ -16,7 +16,7 @@ Repository-level GitHub merge policy is declared and reconciled from
 
 | Package                      | JSR                                                                                                   | Description                 |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------- |
-| `@astrale-os/ox`             | — (npm)                                                                                               | Shared lint and format configuration, read by `bun lint` and `bun fmt` |
+| `@astrale-os/ox`             | npm                                                                                                   | Shared lint and format configuration, read by `bun lint` and `bun fmt` |
 | `@astrale/typescript-config` | [![JSR](https://jsr.io/badges/@astrale/typescript-config)](https://jsr.io/@astrale/typescript-config) | Base tsconfig presets       |
 | `@astrale/commitlint-config` | [![JSR](https://jsr.io/badges/@astrale/commitlint-config)](https://jsr.io/@astrale/commitlint-config) | Conventional commits config |
 | `@astrale-os/renovate-config` | —                                                                                                     | Renovate dependency updates |
