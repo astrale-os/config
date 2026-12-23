@@ -97,7 +97,7 @@ reuse, and automatic cloud startup without manually rerunning setup. Readiness d
 not imply all product tests pass: record product failures separately in consumer docs.
 
 Increment `package.json`'s version and run `bash setup/pack.sh /tmp/setup-release`.
-The **Publish setup archive** workflow on main tests and publishes
+The **Publish setup archive** workflow, dispatched manually on main, tests and publishes
 `setup-vVERSION` with `astrale-setup-VERSION.tar.gz` and its SHA-256 file as a
 prerelease. Never replace an existing tag or asset. Qualify the affected profiles,
 then promote the release and update consumer version/digest pairs together.
