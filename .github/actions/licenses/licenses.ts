@@ -262,7 +262,7 @@ function spdx(manifest: {
 }
 
 async function npmFacts(name: string, version: string, texts: boolean): Promise<Facts> {
-  const response = await get(`https://registry.npmjs.org/${name.replace('/', '%2f')}/${version}`)
+  const response = await get(`https://registry.npmjs.org/${name.replaceAll('/', '%2f')}/${version}`)
   if (response.status === 404) return { license: '' }
   const manifest = (await response.json()) as Parameters<typeof spdx>[0] & {
     dist: { tarball: string; unpackedSize?: number }
