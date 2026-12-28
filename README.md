@@ -96,6 +96,7 @@ replace it with a branch such as `main`.
 ├── ci/              # lint, typecheck, test, build
 ├── docker/          # Build, push and copy Docker images (see docker/README.md)
 ├── domains/         # Qualify and publish Astrale Domains (see domains/README.md)
+├── licenses/        # Refuse a dependency whose license we cannot use
 ├── merge-guard/     # Block a PR while dependency repos have an open PR on its branch
 ├── publish/
 │   ├── jsr/         # Publish to JSR
@@ -146,6 +147,30 @@ jobs:
 | `typecheck-command`    | `pnpm typecheck`    | Typecheck command         |
 | `test-command`         | `pnpm test`         | Test command              |
 | `build-command`        | `pnpm build`        | Build command             |
+
+### licenses
+
+Reads the license of every third-party dependency the lockfiles pin, from the npm registry and the
+crates, and fails when one is forbidden (GPL, AGPL, SSPL, BUSL, non-commercial, `UNLICENSED`...) or
+declares nothing we can read. MPL, LGPL and EPL are listed for a person to read, and pass. Docker
+images, copied code and fonts are in no lockfile: it does not see them.
+
+```yaml
+jobs:
+  licenses:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astrale-os/config/.github/actions/licenses@<CONFIG_ACTION_SHA>
+```
+
+| Input   | Default | Description                                                              |
+| ------- | ------- | ------------------------------------------------------------------------ |
+| `paths` | `.`     | Directories whose lockfiles are read                                     |
+| `allow` | -       | Packages a person cleared for this repository (a CI tool never shipped)  |
+
+The same script runs by hand: `bun .github/actions/licenses/licenses.ts <directory>...`, with
+`--out licenses.csv` for the full inventory and `--texts` to read the license files too.
 
 ### publish/jsr
 
