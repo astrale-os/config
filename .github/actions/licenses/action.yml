@@ -1,0 +1,36 @@
+name: Licenses
+description: Refuse a dependency whose license we cannot use, or that declares none
+
+inputs:
+  paths:
+    description: Directories whose lockfiles are read, separated by spaces
+    default: '.'
+  allow:
+    description: Packages a person cleared for this repository although their license is no open-source one, separated by spaces
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Bun
+      uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      with:
+        bun-version: 1.5.0
+
+    # A published version never changes its license: what one run read, the next one keeps.
+    - name: Restore the licenses already read
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      with:
+        path: ~/.cache/astrale-licenses
+        key: licenses-${{ hashFiles('**/pnpm-lock.yaml', '**/package-lock.json', '**/Cargo.lock') }}
+        restore-keys: licenses-
+
+    - name: Check the licenses of every dependency
+      shell: bash
+      run: |
+        allowed=()
+        for name in $LICENSE_ALLOW; do allowed+=(--allow "$name"); done
+        bun "$GITHUB_ACTION_PATH/licenses.ts" $LICENSE_PATHS "${allowed[@]}"
+      env:
+        LICENSE_PATHS: ${{ inputs.paths }}
+        LICENSE_ALLOW: ${{ inputs.allow }}

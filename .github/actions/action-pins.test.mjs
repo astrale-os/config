@@ -7,6 +7,7 @@ const roots = ['.github/actions', '.github/workflows']
 const qualifiedConfigRevision = '9bffee57d53b603b556bb545145fdde10f20a4c5'
 const explicitConfigPlaceholder = '<CONFIG_ACTION_SHA>'
 const node24CompatibleActionRevisions = new Map([
+  ['actions/cache', 'caa296126883cff596d87d8935842f9db880ef25'],
   ['actions/checkout', '3d3c42e5aac5ba805825da76410c181273ba90b1'],
   ['actions/setup-node', '820762786026740c76f36085b0efc47a31fe5020'],
   ['astrale-os/config', qualifiedConfigRevision],
@@ -16,6 +17,7 @@ const node24CompatibleActionRevisions = new Map([
   ['google-github-actions/auth', '7c6bc770dae815cd3e89ee6cdf493a5fab2cc093'],
   ['googleapis/release-please-action', '45996ed1f6d02564a971a2fa1b5860e934307cf7'],
   ['imjasonh/setup-crane', '31b88efe9de28ae0ffa220711af4b60be9435f6e'],
+  ['oven-sh/setup-bun', '0c5077e51419868618aeaa5fe8019c62421857d6'],
   ['pnpm/action-setup', '0977fd99725f1db4007ccb2928dbb4e90d06cc86'],
 ])
 
