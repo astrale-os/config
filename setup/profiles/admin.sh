@@ -117,14 +117,14 @@ command -v ssh-keygen >/dev/null || agent_die "Missing ssh-keygen (OpenSSH clien
 admin_load_packages
 pnpm exec tsc --version
 # Admin has no package-local Bun dependency. Check the tools each package actually declares;
-# frontends use Vite, only some packages use Vitest, and Workers use Wrangler.
+# frontends use Vite, only some packages use Vitest, and Workers use Cloudflare's CLI.
 for package in "${ADMIN_PACKAGES[@]}"; do
   [[ -d "$package/node_modules" ]] || agent_die "Admin workspace dependencies are missing: $package"
   package_tools="$(node - "$package/package.json" <<'NODE'
 const fs = require('node:fs')
 const manifest = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))
 const dependencies = { ...manifest.dependencies, ...manifest.devDependencies }
-for (const [name, binary] of Object.entries({ typescript: 'tsc', vitest: 'vitest', vite: 'vite', wrangler: 'wrangler' })) {
+for (const [name, binary] of Object.entries({ typescript: 'tsc', vitest: 'vitest', vite: 'vite', cf: 'cf' })) {
   if (dependencies[name]) console.log(binary)
 }
 NODE
