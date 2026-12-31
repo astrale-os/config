@@ -9,7 +9,6 @@ if [[ "$action" == codex ]]; then
   agent_codex_defaults
 fi
 source "$PACKAGE_DIR/lib/common.sh"
-export WRANGLER_LOG_PATH="${WRANGLER_LOG_PATH:-$AGENT_SETUP_HOME/logs/wrangler}"
 agent_load_config
 if [[ "$action" == codex ]]; then agent_validate_codex_extras; fi
 agent_resolve_harnesses
