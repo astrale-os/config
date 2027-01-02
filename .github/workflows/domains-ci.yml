@@ -9,10 +9,10 @@ permissions:
 jobs:
   domains:
     name: Domains
-    # A private caller runs on an Azure VM (WarpBuild), and on GitHub at a third attempt or when variable
-    # CI_RUNNERS is github. A public one runs on GitHub, where it is free and a stranger's code reaches no
+    # A private caller runs on the machine that variable CI_RUNNERS picks in the CI_MACHINES table, and on
+    # GitHub at a third attempt or without a table. A public one runs on GitHub, where it is free and a stranger's code reaches no
     # machine of ours: GitHub states the visibility of the caller, which no fork or pull request can set.
-    runs-on: ${{ github.event.repository.private && vars.CI_RUNNERS != 'github' && github.run_attempt <= 2 && 'warp-custom-azure-eus-x64' || 'ubuntu-latest' }}
+    runs-on: ${{ github.event.repository.private && fromJSON(vars.CI_MACHINES || '{}')[vars.CI_RUNNERS][github.run_attempt].x64 || 'ubuntu-latest' }}
     steps:
       - name: Checkout caller
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
