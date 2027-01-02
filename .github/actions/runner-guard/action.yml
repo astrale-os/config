@@ -1,0 +1,25 @@
+name: Runner guard
+description: Retries the runs whose Azure machine was lost or never came
+
+inputs:
+  github-token:
+    description: 'Token with actions: write, checks: read and issues: write on the caller'
+    required: true
+  workflows:
+    description: 'JSON array of the workflow names to watch'
+    required: true
+  verdicts:
+    description: 'JSON array of the jobs that only sum up the others'
+    default: '[]'
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        RUN_ID: ${{ github.event.workflow_run.id }}
+        WORKFLOWS: ${{ inputs.workflows }}
+        VERDICTS: ${{ inputs.verdicts }}
+      run: '"$GITHUB_ACTION_PATH/guard.sh"'
