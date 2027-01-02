@@ -392,3 +392,35 @@ upstream action is used unchanged.
 
 Within Config, the private runner is a workspace package so the normal installation prepares its
 dependencies before the offline test phase. Tests do not perform a second dependency fetch.
+
+### Runner guard
+
+`.github/workflows/runner-guard.yml` retries a run whose Azure machine was lost, or never came: on demand
+at the second attempt, on GitHub at the third, which opens an issue. A real failure is never retried.
+Each repository that runs on our machines calls it, and keeps only what depends on it:
+
+```yaml
+name: Runner guard
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  guard:
+    permissions:
+      actions: write
+      checks: read
+      issues: write
+    uses: astrale-os/config/.github/workflows/runner-guard.yml@<CONFIG_ACTION_SHA>
+    with:
+      workflows: '["CI"]'
+      # The jobs that only sum up the others, if any.
+      verdicts: '["CI · admitted"]'
+```

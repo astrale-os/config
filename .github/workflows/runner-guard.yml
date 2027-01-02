@@ -1,0 +1,44 @@
+name: Runner guard
+
+# Puts a run back on its feet when our Azure machines let it down: a job that lost its machine, or that
+# waits too long for one. The next attempt runs on demand, the third on GitHub.
+# The caller keeps the events (`workflow_run` of its workflows, and a schedule) and the permissions.
+on:
+  workflow_call:
+    inputs:
+      workflows:
+        description: 'JSON array of the workflow names to watch, the same as in the `workflow_run` of the caller'
+        required: true
+        type: string
+      verdicts:
+        description: 'JSON array of the jobs that only sum up the others: their failure is never a real one'
+        default: '[]'
+        type: string
+
+permissions:
+  actions: write
+  # The annotations of a job tell whether it lost its machine.
+  checks: read
+  issues: write
+
+jobs:
+  guard:
+    name: Guard
+    # A run that did not fail needs nothing: a skipped job costs nothing. A failure in a merge queue has
+    # already ejected the pull request, so a new attempt is no help.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.event != 'merge_group')
+    # One group per finished run: a common one would drop the runs that wait.
+    concurrency:
+      group: runner-guard-${{ github.event.workflow_run.id || 'sweep' }}
+      cancel-in-progress: false
+    # Always on GitHub, to stand when Azure does not. ubuntu-slim is the cheapest.
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
+    steps:
+      - uses: $/.github/actions/runner-guard
+        with:
+          github-token: ${{ github.token }}
+          workflows: ${{ inputs.workflows }}
+          verdicts: ${{ inputs.verdicts }}
